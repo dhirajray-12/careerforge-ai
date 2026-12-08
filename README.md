@@ -1,44 +1,113 @@
+<div align="center">
+
 # CareerForge AI
 
-Build Skills. Ace Interviews. Accelerate Your Career.
+**A career workspace for job seekers on web and mobile.**
 
-CareerForge is a career workspace for job seekers. The foundation includes a private career profile, optional Google sign-in, email verification, password recovery, device sessions, and account export and deletion. The shared API supports browser and native token transport. Follow project status in [TASKS.md](TASKS.md) and the implementation plan in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+Analyze a resume, practice an interview, and track applications from the same account.
 
-The workspace includes **Resume Studio**, **Job Match**, **Interview Lab**, and **Knowledge Lab**. Analyze a resume, compare it with a job description, practice a resumable interview, or ask questions over private documents with clickable citations.
+[![React + TypeScript](https://img.shields.io/badge/React-TypeScript-61DAFB?logo=react&logoColor=black)](frontend/)
+[![Vite](https://img.shields.io/badge/Web-Vite-646CFF?logo=vite&logoColor=white)](frontend/)
+[![Node.js 24](https://img.shields.io/badge/Node.js-24_LTS-339933?logo=nodedotjs&logoColor=white)](backend/)
+[![Flutter](https://img.shields.io/badge/Mobile-Flutter-02569B?logo=flutter&logoColor=white)](mobile/)
+[![MongoDB](https://img.shields.io/badge/Data-MongoDB-47A248?logo=mongodb&logoColor=white)](docs/DATABASE.md)
+[![Redis + BullMQ](https://img.shields.io/badge/Queues-Redis_%2B_BullMQ-DC382D?logo=redis&logoColor=white)](docs/ARCHITECTURE.md)
 
-**Career Desk** adds an application board and calendar, editable resume drafts with PDF and DOCX exports, communication drafts, and learning plans. Reminders appear in the Notifications tab. Verified accounts can opt in to reminder emails when Redis and mail delivery are configured. See the [Career Desk guide](docs/CAREER_DESK.md) for workflows and limits.
+[Features](#features) · [Architecture](#architecture) · [Quick start](#quick-start) · [Documentation](#documentation)
 
-The [Flutter mobile app](docs/MOBILE_SETUP.md) uses the same account, resumes, interview history, Knowledge Lab conversations, applications, learning plans, drafts and reminders. It has its own native session and appearance settings.
+</div>
 
-## Local setup
+---
 
-Use Node.js 24 LTS, npm and local MongoDB and Redis. With Docker, run `docker compose up -d` to start both services on loopback.
+## Overview
 
-For local development, omit `REDIS_URL` to run with MongoDB, inline extraction and on-demand in-app reminders. Configure Redis for BullMQ ingestion, scheduled reminder checks and shared auth limits. Production requires Redis.
+CareerForge AI helps you prepare for roles and manage your search. The React web app and the Flutter mobile app use the same Express API and share your account and career records.
 
-Set `AI_OPENAI_API_KEY` and `AI_OPENAI_MODEL` in `backend/.env` to enable model-generated feedback. Optionally set `AI_OPENAI_EMBEDDING_MODEL` for semantic similarity. The default practice mode uses local rules, recognized keywords and guided questions. It leaves technical accuracy unscored. The provider key stays on the API server.
+## Features
 
-Knowledge Lab works locally with keyword retrieval and extractive answers. For Atlas Vector Search, configure the OpenAI embedding model, `KNOWLEDGE_VECTOR_INDEX`, and `KNOWLEDGE_VECTOR_DIMENSIONS`, then run `npm run knowledge:index -w backend` before uploading documents. See [Knowledge retrieval](docs/KNOWLEDGE.md) for setup, privacy and test coverage.
+| Workspace                | What you can do                                                                                                  |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------------- |
+| **Resume Studio**        | Upload PDF or DOCX resumes, compare versions, and export an ATS-style analysis.                                  |
+| **Job Match**            | Compare resume evidence against a job description and review the skills the resume doesn’t show.                 |
+| **Interview Lab**        | Practice role-specific questions, resume a session, and review feedback.                                         |
+| **Knowledge Lab**        | Ask questions about private documents and follow citations to the passages used in a response.                   |
+| **Career Desk**          | Track applications, draft resumes and outreach, build learning plans, and review reminders.                      |
+| **Account and security** | Manage your profile and device sessions, verify email, recover your password, and export or delete your account. |
 
-For email verification and password recovery, configure `SMTP_URL` and `SMTP_FROM`. In local development, set `DEV_MAIL_DIRECTORY=../.cache/mail` to write messages as private `.eml` files. Open the newest message from the outbox and follow its link. The preview outbox contains live account links and should stay private.
+## Architecture
 
-To enable Google sign-in, configure `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, and `GOOGLE_REDIRECT_URI`. Register the same callback with Google. The local callback is `http://localhost:5173/api/v1/auth/google/callback`. Configure `REDIS_URL` to share auth rate limits across API processes.
+```mermaid
+flowchart LR
+    Web[React web app] --> API[Express API]
+    Mobile[Flutter mobile app] --> API
+    API --> Mongo[(MongoDB)]
+    API --> Redis[(Redis and BullMQ)]
+    Redis --> Worker[Background worker]
+    Worker --> Mongo
+    API --> RAG[LangChain and document retrieval]
+    RAG --> Mongo
+```
 
-1. Run `npm ci`.
-2. Create `backend/.env` from `backend/.env.example`. Generate each signing key independently with `node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"`.
+| Directory                | Responsibility                                                         |
+| ------------------------ | ---------------------------------------------------------------------- |
+| [`frontend/`](frontend/) | React, TypeScript, and Vite web client                                 |
+| [`backend/`](backend/)   | Express API, MongoDB models, BullMQ workers, and LangChain integration |
+| [`mobile/`](mobile/)     | Flutter and Dart app with Android and iOS runners                      |
+| [`packages/`](packages/) | Shared TypeScript contracts and request validation                     |
+| [`linux/`](linux/)       | Nginx, PM2, release scripts, and encrypted backup tooling              |
+| [`docs/`](docs/)         | Architecture, API contracts, product requirements, and runbooks        |
+
+## Quick start
+
+Use Node.js 24 LTS, npm, and MongoDB. Docker Compose can start MongoDB and Redis on loopback.
+
+```bash
+git clone https://github.com/dhirajray-12/careerforge-ai.git
+cd careerforge-ai
+docker compose up -d
+npm ci
+```
+
+1. Copy `backend/.env.example` to `backend/.env`. Set the MongoDB and Redis connection strings for your local services.
+2. Run the following command twice. Use a different value for each JWT signing secret in `backend/.env`.
+
+   ```bash
+   node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
+   ```
+
 3. Run `npm run dev:api` and `npm run dev:web` in separate terminals.
-4. Open http://localhost:5173. Create an account or sign in to open the workspace overview, profile, and active sessions. Use http://127.0.0.1:5000/api/v1/health/ready to check the API.
+4. Open [the web app](http://localhost:5173). Use [the readiness endpoint](http://127.0.0.1:5000/api/v1/health/ready) to check the API.
 
-Vite proxies API requests locally. Serve the web app and API on the same HTTPS origin in production. The API binds to loopback. Cookie transport uses an HttpOnly, same-site refresh cookie. A native client can send `X-CareerForge-Client: mobile` without an Origin header, store the returned refresh credential securely and submit it as `refreshToken` for refresh and logout. Clients must serialize refresh requests because replay revokes that session. See [Security](docs/SECURITY.md) for the proxy configuration requirement.
+### Configuration
 
-## Verification
+| Capability              | Setup                                                                                                                                                                                                                                                 |
+| ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Background jobs**     | Set `REDIS_URL` for queued ingestion, scheduled reminders, and shared auth rate limits. Local development can run with MongoDB alone and process uploads inline. Production requires Redis.                                                           |
+| **AI feedback**         | Set `AI_OPENAI_API_KEY` and `AI_OPENAI_MODEL` on the API. Without them, practice mode uses local rules and guided questions.                                                                                                                          |
+| **Knowledge retrieval** | Keyword retrieval and extractive answers work locally. The [Knowledge Lab guide](docs/KNOWLEDGE.md) covers embeddings, Atlas Vector Search, and index setup.                                                                                          |
+| **Email**               | Configure `SMTP_URL` and `SMTP_FROM`, or set `DEV_MAIL_DIRECTORY=../.cache/mail` locally. Keep the development outbox private because it contains live account links.                                                                                 |
+| **Google sign-in**      | Set `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, and `GOOGLE_REDIRECT_URI`. Use `http://localhost:5173/api/v1/auth/google/callback` as the registered local web callback. See the [mobile setup guide](docs/MOBILE_SETUP.md) for native configuration. |
 
-Run `npm run lint`, `npm run typecheck`, `npm test` and `npm run build`. Set `TEST_MONGODB_URI` to a disposable MongoDB server to enable integration tests. The suite creates and drops a uniquely named database. Set `TEST_REDIS_URL` to verify that two API instances share the same auth rate limit. CI supplies both services.
+## Testing and deployment
 
-Run `npm run format` to apply Prettier to the source or `npm run format:check` to check formatting.
+| Command                | What it checks                |
+| ---------------------- | ----------------------------- |
+| `npm run format:check` | Source formatting             |
+| `npm run lint`         | Lint rules                    |
+| `npm run typecheck`    | TypeScript contracts          |
+| `npm test`             | Unit and integration tests    |
+| `npm run build`        | Production web and API builds |
 
-## Linux deployment
+Set `TEST_MONGODB_URI` and `TEST_REDIS_URL` to disposable services to run the integration tests locally. GitHub Actions provides both services for CI. Follow the [mobile setup guide](docs/MOBILE_SETUP.md) for Flutter verification and the [Ubuntu runbook](linux/README.md) for same-origin HTTPS deployment with Nginx and PM2.
 
-The [Ubuntu runbook](linux/README.md) covers Nginx, PM2, TLS, immutable releases, rollback, and encrypted MongoDB backups. Review the [release gates](docs/LINUX_DEPLOYMENT.md) before putting a host into service.
+## Documentation
 
-[Product requirements](docs/PRODUCT_REQUIREMENTS.md) · [API design](docs/API.md) · [Foundation OpenAPI](docs/openapi.json) · [Changelog](CHANGELOG.md)
+- [Project status and remaining release gates](TASKS.md)
+- [Architecture](docs/ARCHITECTURE.md) and [database design](docs/DATABASE.md)
+- [API reference](docs/API.md) and [OpenAPI contract](docs/openapi.json)
+- [Career Desk guide](docs/CAREER_DESK.md) and [Knowledge Lab guide](docs/KNOWLEDGE.md)
+- [Security](docs/SECURITY.md), [testing](docs/TESTING.md), and [changelog](CHANGELOG.md)
+
+## Maintainer
+
+[**dhirajray-12**](https://github.com/dhirajray-12)
