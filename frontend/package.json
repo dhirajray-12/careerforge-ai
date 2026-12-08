@@ -1,0 +1,28 @@
+{
+  "name": "@careerforge/web",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@careerforge/validation": "*",
+    "react": "^19.2.1",
+    "react-dom": "^19.2.1",
+    "react-router-dom": "^7.10.1",
+    "@tanstack/react-query": "^5.90.12",
+    "axios": "^1.13.2",
+    "react-hook-form": "^7.68.0",
+    "@fontsource/inter": "^5.2.8",
+    "@fontsource/dm-serif-text": "^5.2.8"
+  },
+  "devDependencies": {
+    "vite": "^7.3.8",
+    "@types/react": "^19.2.7",
+    "@types/react-dom": "^19.2.3",
+    "@vitejs/plugin-react": "^4.7.0"
+  }
+}
