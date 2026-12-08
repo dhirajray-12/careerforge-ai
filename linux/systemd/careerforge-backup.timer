@@ -1,0 +1,10 @@
+[Unit]
+Description=Daily CareerForge MongoDB backup
+
+[Timer]
+OnCalendar=daily
+Persistent=true
+RandomizedDelaySec=10m
+
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,15 @@
+/var/www/careerforge-ai/shared/logs/*.log {
+    daily
+    rotate 14
+    maxsize 50M
+    missingok
+    notifempty
+    compress
+    delaycompress
+    su careerforge careerforge
+    create 0640 careerforge careerforge
+    sharedscripts
+    postrotate
+        runuser -u careerforge -- env PATH=/usr/local/bin:/usr/bin:/bin PM2_HOME=/var/www/careerforge-ai/shared/pm2 /usr/local/bin/pm2 reloadLogs >/dev/null 2>&1 || true
+    endscript
+}

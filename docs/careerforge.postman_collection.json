@@ -183,6 +183,100 @@
           ]
         }
       }
+    },
+    {
+      "name": "Onboarding",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/users/me/onboarding",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Career Tester\",\n  \"desiredRole\": \"Engineer\",\n  \"experienceLevel\": \"entry\",\n  \"skills\": [\n    \"TypeScript\"\n  ]\n}"
+        }
+      }
+    },
+    {
+      "name": "Account export",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/users/me/export",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Request password reset",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/auth/forgot-password",
+        "auth": {
+          "type": "noauth"
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"candidate@example.test\"\n}"
+        }
+      }
+    },
+    {
+      "name": "Request verification",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/auth/resend-verification",
+        "auth": {
+          "type": "noauth"
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"candidate@example.test\"\n}"
+        }
+      }
+    },
+    {
+      "name": "Authentication options",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/auth/options",
+        "auth": {
+          "type": "noauth"
+        }
+      }
     }
   ]
 }

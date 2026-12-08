@@ -1,0 +1,72 @@
+name: Verify Linux deployment
+
+on:
+  pull_request:
+    paths:
+      [
+        "linux/**",
+        "backend/**",
+        "frontend/**",
+        "packages/**",
+        "package-lock.json",
+        ".github/workflows/linux.yml",
+      ]
+  push:
+    branches: [main]
+    paths:
+      [
+        "linux/**",
+        "backend/**",
+        "frontend/**",
+        "packages/**",
+        "package-lock.json",
+        ".github/workflows/linux.yml",
+      ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    services:
+      mongo:
+        image: mongo:8.0
+        ports:
+          - 27017:27017
+        options: >-
+          --health-cmd "mongosh --quiet --eval 'db.adminCommand({ping:1})'"
+          --health-interval 5s --health-timeout 5s --health-retries 12
+      redis:
+        image: redis:7.4-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s --health-timeout 5s --health-retries 12
+    env:
+      TEST_MONGODB_URI: mongodb://127.0.0.1:27017
+      TEST_REDIS_URL: redis://127.0.0.1:6379
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npm test -- backend/tests/process.integration.test.ts
+      - name: Configure verification tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends nginx shellcheck age rsync
+          mkdir -p "$RUNNER_TEMP/mongo-tools"
+          curl --fail --silent --show-error --location https://fastdl.mongodb.org/tools/db/mongodb-database-tools-ubuntu2404-x86_64-100.20.1.tgz | tar -xz -C "$RUNNER_TEMP/mongo-tools" --strip-components=1
+          echo "$RUNNER_TEMP/mongo-tools/bin" >> "$GITHUB_PATH"
+      - run: shellcheck linux/scripts/*.sh linux/tests/*.sh
+      - run: node linux/tests/edge.mjs
+      - run: bash linux/tests/rollback.sh
+      - run: bash linux/tests/pm2.sh
+      - run: bash linux/tests/recovery.sh

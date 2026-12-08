@@ -1,0 +1,14 @@
+[Unit]
+Description=Encrypt a CareerForge MongoDB backup
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=careerforge
+Group=careerforge
+UMask=0077
+PrivateTmp=true
+NoNewPrivileges=true
+EnvironmentFile=/var/www/careerforge-ai/shared/backup.env
+ExecStart=/usr/bin/bash /var/www/careerforge-ai/current/linux/scripts/backup.sh ${BACKUP_DB} ${BACKUP_MONGO_CONFIG} ${BACKUP_RECIPIENT_FILE}

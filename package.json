@@ -13,6 +13,8 @@
     "typecheck": "npm run typecheck --workspaces --if-present",
     "test": "vitest run",
     "lint": "eslint .",
+    "format": "prettier --write eslint.config.js backend/src backend/tests frontend/src frontend/tests frontend/index.html frontend/vite.config.ts packages",
+    "format:check": "prettier --check eslint.config.js backend/src backend/tests frontend/src frontend/tests frontend/index.html frontend/vite.config.ts packages",
     "dev:api": "npm run dev -w backend",
     "dev:web": "npm run dev -w frontend"
   },
@@ -20,6 +22,7 @@
     "@types/node": "^22.19.1",
     "@types/supertest": "^6.0.3",
     "eslint": "^9.39.1",
+    "prettier": "^3.10.2",
     "supertest": "^7.2.2",
     "typescript": "~5.9.3",
     "typescript-eslint": "^8.75.0",

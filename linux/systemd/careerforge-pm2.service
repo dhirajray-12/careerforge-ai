@@ -1,0 +1,23 @@
+[Unit]
+Description=CareerForge PM2 processes
+After=network-online.target redis-server.service
+Wants=network-online.target
+
+[Service]
+Type=forking
+User=careerforge
+Group=careerforge
+Environment=PM2_HOME=/var/www/careerforge-ai/shared/pm2
+Environment=PATH=/usr/local/bin:/usr/bin:/bin
+PIDFile=/var/www/careerforge-ai/shared/pm2/pm2.pid
+ExecStart=/usr/local/bin/pm2 resurrect
+ExecStop=/usr/local/bin/pm2 kill
+TimeoutStopSec=150
+Restart=on-failure
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+
+[Install]
+WantedBy=multi-user.target

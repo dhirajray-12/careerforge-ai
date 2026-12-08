@@ -1,0 +1,113 @@
+name: Verify Flutter mobile
+
+on:
+  pull_request:
+    paths:
+      [
+        "mobile/**",
+        "backend/**",
+        "packages/**",
+        "package-lock.json",
+        ".nvmrc",
+        ".github/workflows/mobile.yml",
+      ]
+  push:
+    branches: [main]
+    paths:
+      [
+        "mobile/**",
+        "backend/**",
+        "packages/**",
+        "package-lock.json",
+        ".nvmrc",
+        ".github/workflows/mobile.yml",
+      ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  FLUTTER_VERSION: "3.50.2"
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    services:
+      mongo:
+        image: mongo:8.0
+        ports:
+          - 27017:27017
+        options: >-
+          --health-cmd "mongosh --quiet --eval 'db.adminCommand({ping:1})'"
+          --health-interval 5s --health-timeout 5s --health-retries 12
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Set up Flutter
+        run: |
+          git clone --depth 1 --branch "$FLUTTER_VERSION" https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+      - name: Set up Android packages
+        run: sdkmanager 'platforms;android-36' 'build-tools;36.0.0' 'ndk;28.2.13676358' < <(yes)
+        shell: bash
+      - run: flutter pub get
+      - run: dart format --output=none --set-exit-if-changed lib test
+      - run: flutter analyze
+      - run: flutter test
+      - name: Check the shared API with MongoDB
+        working-directory: .
+        env:
+          NODE_ENV: test
+          FRONTEND_URL: http://localhost:5173
+          MONGODB_URI: mongodb://127.0.0.1:27017/careerforge_mobile_ci
+        run: |
+          npm ci
+          npm run build -w backend
+          export JWT_ACCESS_SECRET="$(openssl rand -hex 32)"
+          export JWT_REFRESH_SECRET="$(openssl rand -hex 32)"
+          node backend/dist/server.js > "$RUNNER_TEMP/careerforge-api.log" 2>&1 &
+          api_pid=$!
+          trap 'kill "$api_pid" 2>/dev/null || true' EXIT
+          for attempt in {1..30}; do
+            if curl --silent --fail http://127.0.0.1:5000/api/v1/health/ready >/dev/null; then break; fi
+            sleep 1
+          done
+          curl --fail http://127.0.0.1:5000/api/v1/health/ready
+          cd mobile
+          flutter test test/live_api_test.dart --dart-define=MOBILE_TEST_API=http://127.0.0.1:5000/api/v1
+      - run: flutter build apk --debug
+      - run: flutter build appbundle --release --dart-define=APP_ENV=production --dart-define=API_BASE_URL=https://careerforge.example/api/v1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: careerforge-android-verification
+          path: |
+            mobile/build/app/outputs/flutter-apk/app-debug.apk
+            mobile/build/app/outputs/bundle/release/*.aab
+          if-no-files-found: error
+
+  ios:
+    runs-on: macos-latest
+    timeout-minutes: 35
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Flutter
+        run: |
+          git clone --depth 1 --branch "$FLUTTER_VERSION" https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+      - run: flutter pub get
+      - run: flutter build ios --release --no-codesign --dart-define=APP_ENV=production --dart-define=API_BASE_URL=https://careerforge.example/api/v1
