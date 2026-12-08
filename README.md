@@ -52,6 +52,32 @@ Ask a question about an uploaded document, watch the answer arrive over Server-S
 
 [View the final answer and cited passage as a still image](docs/media/knowledge-lab.webp)
 
+<details>
+<summary>More web screens</summary>
+
+#### Resume Studio
+
+![Resume analysis with an estimated ATS score, scoring criteria, and recognized skills](docs/media/resume-studio.webp)
+
+#### Job Match
+
+![Job comparison showing matching resume evidence, skill gaps, and practice questions](docs/media/job-match.webp)
+
+#### Interview Lab
+
+![Completed practice interview with a score, feedback, and example approaches](docs/media/interview-lab.webp)
+
+</details>
+
+<details>
+<summary>Flutter mobile preview</summary>
+
+Static mockups based on the Flutter code, showing sign-in, the home dashboard, and the application tracker.
+
+![Flutter design preview for the sign-in, dashboard, and application tracker screens](docs/media/flutter-preview.webp)
+
+</details>
+
 ## Architecture
 
 ```mermaid
