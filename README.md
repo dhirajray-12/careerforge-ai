@@ -13,7 +13,7 @@ Analyze a resume, practice an interview, and track applications from the same ac
 [![MongoDB](https://img.shields.io/badge/Data-MongoDB-47A248?logo=mongodb&logoColor=white)](docs/DATABASE.md)
 [![Redis + BullMQ](https://img.shields.io/badge/Queues-Redis_%2B_BullMQ-DC382D?logo=redis&logoColor=white)](docs/ARCHITECTURE.md)
 
-[Features](#features) · [Architecture](#architecture) · [Quick start](#quick-start) · [Documentation](#documentation)
+[Features](#features) · [Screenshots](#screenshots) · [Architecture](#architecture) · [Quick start](#quick-start) · [Documentation](#documentation)
 
 </div>
 
@@ -33,6 +33,24 @@ CareerForge AI helps you prepare for roles and manage your search. The React web
 | **Knowledge Lab**        | Ask questions about private documents and follow citations to the passages used in a response.                   |
 | **Career Desk**          | Track applications, draft resumes and outreach, build learning plans, and review reminders.                      |
 | **Account and security** | Manage your profile and device sessions, verify email, recover your password, and export or delete your account. |
+
+## Screenshots
+
+### Web homepage
+
+![CareerForge AI homepage with a registration button and links to sign in](docs/media/web-home.webp)
+
+### Career Desk
+
+![Career Desk application board showing sample roles in Saved, Applied, Assessment, and Interview scheduled](docs/media/career-desk.webp)
+
+### Live Knowledge Lab demo
+
+Ask a question about an uploaded document, watch the answer arrive over Server-Sent Events, then open its citation to read the source passage. The capture uses a sample document and slows the real stream so each update is visible.
+
+![Knowledge Lab streams an answer about onboarding and opens the cited passage](docs/media/knowledge-stream.gif)
+
+[View the final answer and cited passage as a still image](docs/media/knowledge-lab.webp)
 
 ## Architecture
 
