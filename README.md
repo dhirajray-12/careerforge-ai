@@ -13,7 +13,7 @@ Analyze a resume, practice an interview, and track applications from the same ac
 [![MongoDB](https://img.shields.io/badge/Data-MongoDB-47A248?logo=mongodb&logoColor=white)](docs/DATABASE.md)
 [![Redis + BullMQ](https://img.shields.io/badge/Queues-Redis_%2B_BullMQ-DC382D?logo=redis&logoColor=white)](docs/ARCHITECTURE.md)
 
-[Features](#features) · [Screenshots](#screenshots) · [Architecture](#architecture) · [Quick start](#quick-start) · [Documentation](#documentation)
+[Features](#features) · [Video](#video-walkthrough) · [Screenshots](#screenshots) · [Architecture](#architecture) · [Quick start](#quick-start) · [Documentation](#documentation)
 
 </div>
 
@@ -35,6 +35,12 @@ CareerForge AI helps you prepare for roles and manage your search. The React web
 | **Account and security** | Manage your profile and device sessions, verify email, recover your password, and export or delete your account. |
 
 ## Screenshots
+
+### Video walkthrough
+
+[![Play the CareerForge AI walkthrough](docs/media/walkthrough-poster.webp)](docs/media/careerforge-walkthrough.mp4)
+
+[Watch or download the walkthrough (MP4)](docs/media/careerforge-walkthrough.mp4). The video covers resume analysis, job matching, interview feedback, application tracking, the recorded Knowledge Lab stream, and the Flutter design preview.
 
 ### Web homepage
 
