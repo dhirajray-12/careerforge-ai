@@ -4,7 +4,7 @@
 
 **A career workspace for job seekers on web and mobile.**
 
-Analyze a resume, practice an interview, and track applications from the same account.
+Compare your resume with a job description, turn missing skills into interview practice, and track applications from one account.
 
 [![React + TypeScript](https://img.shields.io/badge/React-TypeScript-61DAFB?logo=react&logoColor=black)](frontend/)
 [![Vite](https://img.shields.io/badge/Web-Vite-646CFF?logo=vite&logoColor=white)](frontend/)
@@ -13,7 +13,7 @@ Analyze a resume, practice an interview, and track applications from the same ac
 [![MongoDB](https://img.shields.io/badge/Data-MongoDB-47A248?logo=mongodb&logoColor=white)](docs/DATABASE.md)
 [![Redis + BullMQ](https://img.shields.io/badge/Queues-Redis_%2B_BullMQ-DC382D?logo=redis&logoColor=white)](docs/ARCHITECTURE.md)
 
-[Features](#features) · [Video](#video-walkthrough) · [Screenshots](#screenshots) · [Architecture](#architecture) · [Quick start](#quick-start) · [Documentation](#documentation)
+[Features](#features) · [Watch the demos](#watch-the-demos) · [Screenshots](#screenshots) · [Architecture](#architecture) · [Quick start](#quick-start) · [Documentation](#documentation)
 
 </div>
 
@@ -34,55 +34,34 @@ CareerForge AI helps you prepare for roles and manage your search. The React web
 | **Career Desk**          | Track applications, draft resumes and outreach, build learning plans, and review reminders.                      |
 | **Account and security** | Manage your profile and device sessions, verify email, recover your password, and export or delete your account. |
 
+## Watch the demos
+
+Both clips show the running web app with a fictional candidate, a sample job and a short engineering handbook. The local Python service handles practice plans and passage ranking. These recordings use no hosted model or external vector database.
+
+| Recording | What to look for |
+| --- | --- |
+| [Resume to practice plan · 21 seconds](docs/media/resume-to-practice.mp4?raw=1) | Upload a DOCX, run the analysis, compare it with a Full Stack Engineer role and create a practice plan. |
+| [Handbook to cited answer · 15 seconds](docs/media/handbook-citations.mp4?raw=1) | Add a document, ask about production releases and open the exact passage behind the answer. |
+
 ## Screenshots
 
-### Video walkthrough
+### Resume Studio
 
-[![Play the CareerForge AI walkthrough](docs/media/walkthrough-poster.webp)](docs/media/careerforge-walkthrough.mp4)
+Start with the resume itself. The report scores the document and groups the feedback by category. This score is separate from the match for a specific job.
 
-[Watch or download the walkthrough (MP4)](docs/media/careerforge-walkthrough.mp4). The video covers resume analysis, job matching, interview feedback, application tracking, the recorded Knowledge Lab stream, and the Flutter design preview.
+![Resume Studio showing a score of 68 and the analysis of the sample resume](docs/media/resume-live.webp)
 
-### Web homepage
+### Job Match
 
-![CareerForge AI homepage with a registration button and links to sign in](docs/media/web-home.webp)
+The sample resume matches React, TypeScript, Node.js and PostgreSQL. It contains no evidence of Redis or Docker. Choose **Create practice plan** to get exercises for those gaps and a question to rehearse.
 
-### Career Desk
+![A 78 out of 100 job match with exercises and a Redis interview question](docs/media/practice-live.webp)
 
-![Career Desk application board showing sample roles in Saved, Applied, Assessment, and Interview scheduled](docs/media/career-desk.webp)
+### Knowledge Lab
 
-### Live Knowledge Lab demo
+Ask “What does a production release require?” and select the citation. The source panel shows the release policy so you can check the answer against the original text.
 
-Ask a question about an uploaded document, watch the answer arrive over Server-Sent Events, then open its citation to read the source passage. The capture uses a sample document and slows the real stream so each update is visible.
-
-![Knowledge Lab streams an answer about onboarding and opens the cited passage](docs/media/knowledge-stream.gif)
-
-[View the final answer and cited passage as a still image](docs/media/knowledge-lab.webp)
-
-<details>
-<summary>More web screens</summary>
-
-#### Resume Studio
-
-![Resume analysis with an estimated ATS score, scoring criteria, and recognized skills](docs/media/resume-studio.webp)
-
-#### Job Match
-
-![Job comparison showing matching resume evidence, skill gaps, and practice questions](docs/media/job-match.webp)
-
-#### Interview Lab
-
-![Completed practice interview with a score, feedback, and example approaches](docs/media/interview-lab.webp)
-
-</details>
-
-<details>
-<summary>Flutter mobile preview</summary>
-
-Static mockups based on the Flutter code, showing sign-in, the home dashboard, and the application tracker.
-
-![Flutter design preview for the sign-in, dashboard, and application tracker screens](docs/media/flutter-preview.webp)
-
-</details>
+![Knowledge Lab showing the answer and the cited passage from Engineering handbook.txt](docs/media/source-live.webp)
 
 ## Architecture
 
@@ -96,12 +75,15 @@ flowchart LR
     Worker --> Mongo
     API --> RAG[LangChain and document retrieval]
     RAG --> Mongo
+    API -. optional .-> Lab[Python FastAPI and LangGraph]
+    RAG -. optional ranking .-> Lab
 ```
 
 | Directory                | Responsibility                                                         |
 | ------------------------ | ---------------------------------------------------------------------- |
 | [`frontend/`](frontend/) | React, TypeScript, and Vite web client                                 |
 | [`backend/`](backend/)   | Express API, MongoDB models, BullMQ workers, and LangChain integration |
+| [`ai/`](ai/) | Optional Python service for practice plans, ranking, model routing and evaluation |
 | [`mobile/`](mobile/)     | Flutter and Dart app with Android and iOS runners                      |
 | [`packages/`](packages/) | Shared TypeScript contracts and request validation                     |
 | [`linux/`](linux/)       | Nginx, PM2, release scripts, and encrypted backup tooling              |
@@ -128,6 +110,16 @@ npm ci
 3. Run `npm run dev:api` and `npm run dev:web` in separate terminals.
 4. Open [the web app](http://localhost:5173). Use [the readiness endpoint](http://127.0.0.1:5000/api/v1/health/ready) to check the API.
 
+### Reproduce the demos
+
+Complete steps 1 and 2 above. Follow the [local AI setup](ai/README.md#start-locally-without-a-model) before starting the API and web app. Enable `CF_PLANS=1` and `CF_HYBRID=1` on the API and `VITE_CF_PLANS=1` on the web client. Keep `CF_AI_SECRET` on the server.
+
+1. Sign in and upload a resume in **Resume Studio**. Choose **Analyze resume**.
+2. In **Job Match**, select the resume, enter the role and job description, then choose **Compare with resume** and **Create practice plan**.
+3. In **Knowledge Lab**, upload a text file containing “Every production release needs a passing test suite and approval from a second engineer.” Wait for **Ready**, ask the question above and open the citation.
+
+See the [AI setup and verification guide](ai/README.md) for hybrid retrieval, model routing, practice plans, interview hints, evaluation and rollback. The standard quick start does not require Python.
+
 ### Configuration
 
 | Capability              | Setup                                                                                                                                                                                                                                                 |
@@ -146,6 +138,7 @@ npm ci
 | `npm run lint`         | Lint rules                    |
 | `npm run typecheck`    | TypeScript contracts          |
 | `npm test`             | Unit and integration tests    |
+| `npm audit` | Known npm dependency vulnerabilities |
 | `npm run build`        | Production web and API builds |
 
 Set `TEST_MONGODB_URI` and `TEST_REDIS_URL` to disposable services to run the integration tests locally. GitHub Actions provides both services for CI. Follow the [mobile setup guide](docs/MOBILE_SETUP.md) for Flutter verification and the [Ubuntu runbook](linux/README.md) for same-origin HTTPS deployment with Nginx and PM2.
@@ -161,7 +154,3 @@ Set `TEST_MONGODB_URI` and `TEST_REDIS_URL` to disposable services to run the in
 ## Maintainer
 
 [**dhirajray-12**](https://github.com/dhirajray-12)
-
-### Optional AI service
-
-See the [AI setup and verification guide](ai/README.md) for hybrid retrieval, model routing, practice plans, interview hints, evaluation and rollback. The standard quick start does not require Python.
