@@ -242,7 +242,7 @@ export function plannerRouter(ai?: StructuredAI, emailAvailable = false) {
             }
           : {}),
       },
-      { new: true },
+      { returnDocument: "after" },
     ).lean();
     if (!item) throw stale();
     res.json(item);
@@ -317,7 +317,7 @@ export function plannerRouter(ai?: StructuredAI, emailAvailable = false) {
           },
         },
       },
-      { new: true },
+      { returnDocument: "after" },
     ).lean();
     if (!saved) throw stale();
     res.json(saved);
@@ -428,7 +428,7 @@ export function plannerRouter(ai?: StructuredAI, emailAvailable = false) {
     const item = await Communication.findOneAndUpdate(
       { _id: id.parse(req.params.id), owner: ownerOf(res) },
       { $set: draftPatch.parse(req.body) },
-      { new: true },
+      { returnDocument: "after" },
     ).lean();
     if (!item) throw missing();
     res.json(item);
@@ -504,7 +504,7 @@ export function plannerRouter(ai?: StructuredAI, emailAvailable = false) {
       completed
         ? { $set: { "steps.$.completedAt": new Date() } }
         : { $unset: { "steps.$.completedAt": 1 } },
-      { new: true },
+      { returnDocument: "after" },
     ).lean();
     if (!plan) throw missing();
     res.json(plan);

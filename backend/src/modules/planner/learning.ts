@@ -163,5 +163,5 @@ export async function buildRoadmap(
       dueOn: utcDay(day),
     };
   });
-  return { assessment, steps, source: generated ? "ai" : "rules" };
+  return { assessment, steps, source: generated ? "ai" : "rules" } as const;
 }

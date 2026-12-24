@@ -1,3 +1,6 @@
+import { createHash } from "node:crypto";
+import { enabled, service, postLab } from "../lab.js";
+import { reserveUsage } from "./ai.js";
 import { Router, type Response } from "express";
 import { Types } from "mongoose";
 import { z } from "zod";
@@ -108,6 +111,152 @@ export function careerRouter({ ai, semantic, enqueue, ocrUrl }: Tools = {}) {
     standardHeaders: "draft-7",
     legacyHeaders: false,
     message: { error: "RATE_LIMITED" },
+  });
+  // Never take a résumé, owner, model endpoint or tool name from the browser.
+  const practice = z.object({
+    focus: z.array(z.string()).max(3),
+    tasks: z.array(z.string()).max(3).default([]),
+    question: z.string().max(1200),
+    criteria: z.array(z.string()).max(10),
+    source: z.string().startsWith("https://en.wikipedia.org/wiki/").optional(),
+    summary: z.string().max(900).optional(),
+  });
+  router.get("/jobs/matches/:id/practice", workload, async (req, res) => {
+    if (!enabled("PLANS")) throw missing();
+    const match = await Match.findOne({
+      _id: id.parse(req.params.id),
+      owner: ownerOf(res),
+    }).select("+practice");
+    if (!match) throw missing();
+    res.json(match.practice ? practice.parse(match.practice) : null);
+  });
+  router.post("/jobs/matches/:id/practice", workload, async (req, res) => {
+    if (!enabled("PLANS")) throw missing();
+    const { company, approved } = z
+      .object({
+        company: z
+          .string()
+          .trim()
+          .max(80)
+          .regex(/^[\p{L}\p{N}_ ().&'-]*$/u)
+          .default(""),
+        approved: z.boolean().default(false),
+      })
+      .strict()
+      .parse(req.body);
+    if (company && (!approved || !enabled("RESEARCH")))
+      throw new CareerError(
+        403,
+        "APPROVAL_REQUIRED",
+        "Approve company lookup before proceeding.",
+      );
+    const filter = { _id: id.parse(req.params.id), owner: ownerOf(res) };
+    const match = await Match.findOne(filter).select("+practice");
+    if (!match) throw missing();
+    const skills = (present: boolean) =>
+      match.checks
+        .filter((c) => Boolean(c.evidence) === present)
+        .map((c) => c.skill)
+        .filter(Boolean)
+        .slice(0, 100);
+    const gaps = skills(false);
+    const agents = enabled("AGENTS");
+    const save = async (plan: z.infer<typeof practice>) => {
+      const updated = await Match.updateOne(filter, {
+        $set: { practice: plan },
+      });
+      if (!updated.matchedCount) throw missing();
+    };
+    // Checkpoint before external research. A retry must re-authorize the lookup.
+    let plan =
+      company && match.practice ? practice.parse(match.practice) : undefined;
+    if (!plan) {
+      if (agents) await reserveUsage(filter.owner, gaps.length ? 3 : 1);
+      plan = await postLab(
+        "/plan",
+        {
+          title: match.title,
+          strengths: skills(true),
+          gaps,
+          agent_scope: agents
+            ? createHash("sha256").update(filter.owner).digest("hex")
+            : undefined,
+          questions: match.questions.slice(0, 20),
+        },
+        practice,
+        undefined,
+        agents ? 24000 : 12000,
+      ).catch(() => {
+        throw new CareerError(
+          503,
+          "PLAN_OFFLINE",
+          "Practice planning is unavailable. Your saved match is unchanged.",
+        );
+      });
+      await save(plan);
+    }
+    if (company) {
+      plan = await postLab(
+        "/plan",
+        {
+          title: "Research",
+          strengths: [],
+          gaps: [],
+          questions: [],
+          company,
+          approved,
+          checkpoint: plan,
+        },
+        practice,
+        undefined,
+        11000,
+      ).catch(() => {
+        throw new CareerError(
+          503,
+          "RESEARCH_OFFLINE",
+          "Your practice plan was saved. Retry the company lookup later.",
+        );
+      });
+      await save(plan);
+    }
+    res.json(plan);
+  });
+  router.post("/interviews/:id/hint", workload, async (req, res) => {
+    if (!enabled("HINTS")) throw missing();
+    const owner = ownerOf(res);
+    const item = await Interview.findOne({
+      _id: id.parse(req.params.id),
+      owner,
+      completedAt: null,
+    });
+    if (!item) throw missing();
+    const abort = new AbortController();
+    res.once("close", () => abort.abort());
+    await reserveUsage(owner);
+    const upstream = await service(
+      "/hint",
+      { question: item.question.slice(0, 900) },
+      abort.signal,
+      20000,
+    ).catch(() => {
+      throw new CareerError(503, "HINT_OFFLINE", "Hint unavailable.");
+    });
+    if (!upstream.body) throw missing();
+    res.set({
+      "Content-Type": "text/event-stream",
+      "Cache-Control": "no-store",
+      "X-Accel-Buffering": "no",
+    });
+    try {
+      for await (const chunk of upstream.body) {
+        if (res.destroyed) break;
+        res.write(chunk);
+      }
+    } catch {
+      if (!res.destroyed) res.write("event: error\ndata: {}\n\n");
+    } finally {
+      res.end();
+    }
   });
   router.get("/career/dashboard", async (_req, res) => {
     const owner = ownerOf(res);
@@ -449,7 +598,7 @@ export function careerRouter({ ai, semantic, enqueue, ocrUrl }: Tools = {}) {
     const result = await Interview.findOneAndUpdate(
       { _id: interviewId, owner, completedAt: null, position: input.position },
       { $set: next, $push: { turns: turn } },
-      { new: true },
+      { returnDocument: "after" },
     ).lean();
     if (!result) throw conflict();
     res.json(result);
@@ -463,7 +612,7 @@ export function careerRouter({ ai, semantic, enqueue, ocrUrl }: Tools = {}) {
         position: { $gt: 0 },
       },
       { $set: { completedAt: new Date() } },
-      { new: true },
+      { returnDocument: "after" },
     ).lean();
     if (!result) throw conflict();
     res.json(result);

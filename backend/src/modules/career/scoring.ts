@@ -262,7 +262,7 @@ export async function analyze(owner: string, text: string, ai?: StructuredAI) {
     feedback,
     summary: notes?.summary,
     source: notes ? "ai" : "rules",
-  };
+  } as const;
 }
 
 const jobNotes = z.object({
@@ -391,7 +391,7 @@ export async function matchJob(
             " and explain the outcome.",
         ),
     source: detail ? "ai" : "rules",
-  };
+  } as const;
 }
 
 const categoryQuestions = {

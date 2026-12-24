@@ -1,3 +1,4 @@
+import { enabled } from "../lab.js";
 import { randomUUID } from "node:crypto";
 import { setTimeout as wait } from "node:timers/promises";
 import { Router, type Request, type Response } from "express";
@@ -205,7 +206,7 @@ export function knowledgeRouter({
     const doc = await KnowledgeDocument.findOneAndUpdate(
       { _id: id.parse(req.params.id), owner: ownerOf(res) },
       { $set: { title } },
-      { new: true },
+      { returnDocument: "after" },
     )
       .select(docMeta)
       .lean();
@@ -241,7 +242,7 @@ export function knowledgeRouter({
         $inc: { revision: 1 },
         $unset: { reason: 1, chunkCount: 1 },
       },
-      { new: true },
+      { returnDocument: "after" },
     )
       .select(docMeta)
       .lean();
@@ -327,7 +328,7 @@ export function knowledgeRouter({
     const thread = await KnowledgeConversation.findOneAndUpdate(
       { _id: id.parse(req.params.id), owner: ownerOf(res) },
       { $set: { title } },
-      { new: true },
+      { returnDocument: "after" },
     )
       .select("title updatedAt")
       .lean();
@@ -427,7 +428,7 @@ export function knowledgeRouter({
         $or: [{ busyUntil: null }, { busyUntil: { $lte: new Date() } }],
       },
       { $set: { busyId: lease, busyUntil: new Date(Date.now() + 45_000) } },
-      { new: true, timestamps: false },
+      { returnDocument: "after", timestamps: false },
     )
       .select("title turns")
       .lean();
@@ -474,10 +475,34 @@ export function knowledgeRouter({
       const documentIds =
         ("question" in payload ? payload.documentIds : previous!.documentIds) ??
         undefined;
-      const query = contextualQuery(
+      let query = contextualQuery(
         question,
         (retry ? thread.turns.at(-2) : previous)?.question,
       );
+      if (enabled("REWRITE") && ai) {
+        const history = thread.turns
+          .slice(retry ? -4 : -3, retry ? -1 : undefined)
+          .filter(
+            (t) =>
+              JSON.stringify(t.documentIds ?? []) ===
+              JSON.stringify(documentIds ?? []),
+          )
+          .map((t) => t.question);
+        if (history.length) {
+          try {
+            const rewritten = await ai(
+              owner,
+              "Rewrite the final question as a standalone search query. Use earlier questions only to resolve references. Do not answer.",
+              { history, question },
+              z.object({ query: z.string().min(3).max(1200) }),
+              controller.signal,
+            );
+            query = rewritten.query;
+          } catch {
+            controller.signal.throwIfAborted();
+          }
+        }
+      }
       emit("status", { message: "Looking for relevant passages…" });
       const { sources, retrieval } = await retrieve(
         owner,

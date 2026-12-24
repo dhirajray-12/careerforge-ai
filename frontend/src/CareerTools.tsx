@@ -1,3 +1,5 @@
+import { InterviewHint } from "./InterviewHint";
+import { PracticePlan } from "./PracticePlan";
 import { useEffect, useState, type FormEvent } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -535,6 +537,9 @@ export function JobMatching() {
               </p>
             </div>
           </div>
+          {import.meta.env.VITE_CF_PLANS === "1" && (
+            <PracticePlan key={active._id} id={active._id} />
+          )}
           <div className="career-checks">
             {active.checks.map((check, index) => (
               <div key={index}>
@@ -791,6 +796,9 @@ export function InterviewLab() {
             {current.role} · Question {current.position + 1} of {current.total}
           </h2>
           <p className="interview-question">{current.question}</p>
+          {import.meta.env.VITE_CF_HINTS === "1" && id && (
+            <InterviewHint key={id + ":" + current.position} id={id} />
+          )}
           <form
             key={current.position}
             onSubmit={(event) => {

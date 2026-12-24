@@ -1,3 +1,5 @@
+import { enabled, postLab } from "../lab.js";
+import { z } from "zod";
 import { Types } from "mongoose";
 import {
   DocumentError,
@@ -77,6 +79,22 @@ export function splitDocument(value: string) {
   return chunks;
 }
 
+async function segment(text: string) {
+  const baseline = splitDocument(text);
+  if (!enabled("SEMANTIC_CHUNKS")) return baseline;
+  try {
+    const result = await postLab(
+      "/chunks",
+      { text },
+      z.array(z.string().min(1).max(850)).min(1).max(60),
+    );
+    const compact = (value: string) => value.replace(/\s/g, "");
+    if (compact(result.join("")) === compact(text)) return result;
+  } catch {
+    /* Optional local encoder may be offline. */
+  }
+  return baseline;
+}
 export async function markDocumentFailed(
   id: string,
   revision: number,
@@ -117,13 +135,13 @@ export async function ingestKnowledge(
       }).select("+text");
       if (!resume?.text)
         throw new DocumentError("The source resume is unavailable.");
-      chunks = splitDocument(resume.text);
+      chunks = await segment(resume.text);
     } else {
       if (!document.file)
         throw new DocumentError(
           "This upload is unavailable. Add the file again.",
         );
-      chunks = splitDocument(
+      chunks = await segment(
         format === "docx" || format === "pdf"
           ? await extractDocument(document.file, format, ocrUrl)
           : decodeText(document.file),

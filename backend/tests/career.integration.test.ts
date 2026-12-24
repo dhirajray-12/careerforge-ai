@@ -184,6 +184,31 @@ describe.skipIf(!uri)("Career Phase 3 API", () => {
       ]),
     );
     expect(match.body.description).toBeUndefined();
+    if (process.env.CF_TEST_LAB === "1") {
+      const url = "/api/v1/jobs/matches/" + match.body._id + "/practice";
+      await request(app)
+        .post(url)
+        .set("Authorization", stranger)
+        .send({})
+        .expect(404);
+      await request(app)
+        .post(url)
+        .set("Authorization", auth)
+        .send({ company: "Example" })
+        .expect(403);
+      const saved = await request(app)
+        .post(url)
+        .set("Authorization", auth)
+        .send({})
+        .expect(200);
+      expect(saved.body.question).toBeTruthy();
+      const restored = await request(app)
+        .get(url)
+        .set("Authorization", auth)
+        .expect(200);
+      expect(restored.body).toEqual(saved.body);
+      await request(app).get(url).set("Authorization", stranger).expect(404);
+    }
     await request(app)
       .get("/api/v1/jobs/matches/" + match.body._id)
       .set("Authorization", stranger)
