@@ -1,3 +1,5 @@
+import { gatewayAI } from "./modules/career/ai.js";
+import { enabled } from "./modules/lab.js";
 import mongoose from "mongoose";
 import { Redis } from "ioredis";
 import pino from "pino";
@@ -79,8 +81,9 @@ if (redis) await redis.connect();
 const resumeQueue = config.REDIS_URL
   ? createResumeQueue(config.REDIS_URL, log, config.OCR_SERVICE_URL, consume)
   : undefined;
-const ai =
-  config.AI_OPENAI_API_KEY && config.AI_OPENAI_MODEL
+const ai = enabled("GATEWAY")
+  ? gatewayAI()
+  : config.AI_OPENAI_API_KEY && config.AI_OPENAI_MODEL
     ? createCareerAI(config.AI_OPENAI_API_KEY, config.AI_OPENAI_MODEL)
     : undefined;
 const vector =

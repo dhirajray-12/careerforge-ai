@@ -161,3 +161,7 @@ Set `TEST_MONGODB_URI` and `TEST_REDIS_URL` to disposable services to run the in
 ## Maintainer
 
 [**dhirajray-12**](https://github.com/dhirajray-12)
+
+### Optional AI service
+
+See the [AI setup and verification guide](ai/README.md) for hybrid retrieval, model routing, practice plans, interview hints, evaluation and rollback. The standard quick start does not require Python.

@@ -1,3 +1,4 @@
+import { enabled } from "../lab.js";
 import { randomUUID } from "node:crypto";
 import { setTimeout as wait } from "node:timers/promises";
 import { Router, type Request, type Response } from "express";
@@ -474,10 +475,34 @@ export function knowledgeRouter({
       const documentIds =
         ("question" in payload ? payload.documentIds : previous!.documentIds) ??
         undefined;
-      const query = contextualQuery(
+      let query = contextualQuery(
         question,
         (retry ? thread.turns.at(-2) : previous)?.question,
       );
+      if (enabled("REWRITE") && ai) {
+        const history = thread.turns
+          .slice(retry ? -4 : -3, retry ? -1 : undefined)
+          .filter(
+            (t) =>
+              JSON.stringify(t.documentIds ?? []) ===
+              JSON.stringify(documentIds ?? []),
+          )
+          .map((t) => t.question);
+        if (history.length) {
+          try {
+            const rewritten = await ai(
+              owner,
+              "Rewrite the final question as a standalone search query. Use earlier questions only to resolve references. Do not answer.",
+              { history, question },
+              z.object({ query: z.string().min(3).max(1200) }),
+              controller.signal,
+            );
+            query = rewritten.query;
+          } catch {
+            controller.signal.throwIfAborted();
+          }
+        }
+      }
       emit("status", { message: "Looking for relevant passages…" });
       const { sources, retrieval } = await retrieve(
         owner,
