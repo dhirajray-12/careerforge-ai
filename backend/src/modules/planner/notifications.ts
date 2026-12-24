@@ -6,7 +6,9 @@ import { User } from "../users/models.js";
 import type { SendMail } from "../auth/mail.js";
 
 export const utcDay = (date = new Date()) => date.toISOString().slice(0, 10);
-export const activeStages = { $nin: ["offer", "rejected", "withdrawn"] };
+export const activeStages = {
+  $nin: ["offer", "rejected", "withdrawn"],
+} as const;
 
 export async function collectPlannerNotices(owner: string, now = new Date()) {
   const day = utcDay(now);
@@ -110,7 +112,7 @@ export async function deliverPlannerEmails(
         ],
       },
       { $set: { emailState: "sending" }, $inc: { emailAttempts: 1 } },
-      { new: true, timestamps: false },
+      { returnDocument: "after", timestamps: false },
     ).lean();
     if (!notice) continue;
     const user = await User.findOne({

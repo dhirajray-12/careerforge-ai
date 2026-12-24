@@ -206,7 +206,7 @@ export function knowledgeRouter({
     const doc = await KnowledgeDocument.findOneAndUpdate(
       { _id: id.parse(req.params.id), owner: ownerOf(res) },
       { $set: { title } },
-      { new: true },
+      { returnDocument: "after" },
     )
       .select(docMeta)
       .lean();
@@ -242,7 +242,7 @@ export function knowledgeRouter({
         $inc: { revision: 1 },
         $unset: { reason: 1, chunkCount: 1 },
       },
-      { new: true },
+      { returnDocument: "after" },
     )
       .select(docMeta)
       .lean();
@@ -328,7 +328,7 @@ export function knowledgeRouter({
     const thread = await KnowledgeConversation.findOneAndUpdate(
       { _id: id.parse(req.params.id), owner: ownerOf(res) },
       { $set: { title } },
-      { new: true },
+      { returnDocument: "after" },
     )
       .select("title updatedAt")
       .lean();
@@ -428,7 +428,7 @@ export function knowledgeRouter({
         $or: [{ busyUntil: null }, { busyUntil: { $lte: new Date() } }],
       },
       { $set: { busyId: lease, busyUntil: new Date(Date.now() + 45_000) } },
-      { new: true, timestamps: false },
+      { returnDocument: "after", timestamps: false },
     )
       .select("title turns")
       .lean();

@@ -222,7 +222,7 @@ export function createApp(
     const refresh = await auth.issue(userId, sid, true, expires);
     await Session.create({
       _id: sid,
-      userId: user._id,
+      userId,
       nonceHash: digest(refresh),
       expiresAt: new Date(expires * 1000),
       version: user.version ?? 0,
@@ -564,7 +564,7 @@ export function createApp(
           onboardedAt: new Date(),
         },
       },
-      { new: true },
+      { returnDocument: "after" },
     )
       .select(profileFields)
       .lean();
@@ -715,7 +715,7 @@ export function createApp(
     const user = await User.findByIdAndUpdate(
       res.locals.user,
       { $set: profile.parse(req.body) },
-      { new: true },
+      { returnDocument: "after" },
     )
       .select(profileFields)
       .lean();

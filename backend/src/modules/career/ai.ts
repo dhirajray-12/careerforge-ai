@@ -32,10 +32,12 @@ export async function reserveUsage(owner: string, count = 1) {
   const increment = { $inc: { calls: count } };
   const usage = await AiUsage.findOneAndUpdate(predicate, increment, {
     upsert: true,
-    new: true,
+    returnDocument: "after",
   }).catch(async (error) => {
     if (error.code !== 11000) throw error;
-    return AiUsage.findOneAndUpdate(predicate, increment, { new: true });
+    return AiUsage.findOneAndUpdate(predicate, increment, {
+      returnDocument: "after",
+    });
   });
   if (!usage)
     throw new CareerError(

@@ -598,7 +598,7 @@ export function careerRouter({ ai, semantic, enqueue, ocrUrl }: Tools = {}) {
     const result = await Interview.findOneAndUpdate(
       { _id: interviewId, owner, completedAt: null, position: input.position },
       { $set: next, $push: { turns: turn } },
-      { new: true },
+      { returnDocument: "after" },
     ).lean();
     if (!result) throw conflict();
     res.json(result);
@@ -612,7 +612,7 @@ export function careerRouter({ ai, semantic, enqueue, ocrUrl }: Tools = {}) {
         position: { $gt: 0 },
       },
       { $set: { completedAt: new Date() } },
-      { new: true },
+      { returnDocument: "after" },
     ).lean();
     if (!result) throw conflict();
     res.json(result);

@@ -106,7 +106,7 @@ export async function googleAccount(identity: GoogleIdentity) {
       emailVerifiedAt: { $type: "date" },
     },
     { $set: { googleSub: identity.sub } },
-    { new: true },
+    { returnDocument: "after" },
   ).select("+version");
   if (!linked) throw new Unauthorized();
   return linked;
